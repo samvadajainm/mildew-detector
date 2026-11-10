@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<title>Mildew Scorer — Full Pipeline</title>
+<title>Mildew Scorer - Full Pipeline</title>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.3/dist/ort.min.js"></script>
 <style>
   :root {
@@ -176,7 +176,7 @@
   var MEAN = [0.485, 0.456, 0.406];
   var STD  = [0.229, 0.224, 0.225];
 
-  // Stage 1 (plantseg) config — same as draft3
+  // Stage 1 (plantseg) config - same as draft3
   var PLANTSEG_INPUT = 640;
   var CONF_THRESHOLD = 0.25;
   var IOU_THRESHOLD = 0.7;
@@ -735,7 +735,7 @@
           var nx = Math.min(mW - 1, Math.round(ox * tissueResult.scaleX));
           var ny = Math.min(mH - 1, Math.round(oy * tissueResult.scaleY));
           if (mMask[ny * mW + nx]) {
-            // Blend with magenta (55% magenta, 45% original — same as Python)
+            // Blend with magenta (55% magenta, 45% original - same as Python)
             milPx[idx]     = Math.round(0.45 * milPx[idx] + 0.55 * MILDEW_COLOR[0]);
             milPx[idx + 1] = Math.round(0.45 * milPx[idx + 1] + 0.55 * MILDEW_COLOR[1]);
             milPx[idx + 2] = Math.round(0.45 * milPx[idx + 2] + 0.55 * MILDEW_COLOR[2]);
@@ -839,7 +839,7 @@
             document.getElementById('resultWrap').style.display = 'block';
             showWarnings(s1.warnings);
             setProgress(100, 'Done');
-            setStatus('Done — ' + verdict);
+            setStatus('Done - ' + verdict);
             setTimeout(function () { document.getElementById('progressWrap').style.display = 'none'; }, 1500);
             resetBtn();
           }).catch(function (err) {
@@ -917,7 +917,7 @@
         analyzeBtn.classList.add('active');
         setStatus('Ready to score');
       } else {
-        setStatus('Image selected — models still loading…');
+        setStatus('Image selected, models still loading…');
       }
     }
 
@@ -956,7 +956,7 @@
           analyzeBtn.classList.add('active');
           setStatus('Ready to score');
         } else {
-          setStatus('Models ready — select an image');
+          setStatus('Models ready - select an image');
         }
       }
     }
