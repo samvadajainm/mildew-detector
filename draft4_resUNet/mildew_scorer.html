@@ -303,8 +303,13 @@
             return;
           }
 
-          var promises = batch.map(function (t) { return runOneTile(t.ty, t.tx); });
-          Promise.all(promises).then(function () {
+          var chain = Promise.resolve();
+          for (var i = 0; i < batch.length; i++) {
+            (function (t) {
+              chain = chain.then(function () { return runOneTile(t.ty, t.tx); });
+            })(batch[i]);
+          }
+          chain.then(function () {
             self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
             processBatch(idx);
           }).catch(function (err) {
