@@ -1,0 +1,9 @@
+{
+  "version": "pipeline_2026-12-17_4class",
+  "input_size": 512,
+  "long_edge": 2048,
+  "jpeg_quality": 95,
+  "cuts": {"t1": 0.008023, "t2": 0.064184, "t3": 0.152437},
+  "classes": ["healthy", "mild", "moderate", "severe"],
+  "needs_review": {"pred_mildew_below": 0.02, "entropy_above": 0.42}
+}
