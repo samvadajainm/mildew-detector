@@ -18,9 +18,23 @@
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background: var(--page-bg);
     margin: 0;
-    padding: 40px 16px;
+    padding: 0;
   }
-  .card { max-width: 680px; margin: 0 auto; }
+  .page-layout {
+    display: flex; justify-content: center; gap: 20px;
+    align-items: flex-start; padding: 40px 16px;
+  }
+  .sidebar {
+    flex: 0 0 270px; position: sticky; top: 20px;
+  }
+  .sidebar .perf-section { margin-top: 0; }
+  .sidebar .timing-label { flex: 0 0 110px; font-size: 11px; }
+  .sidebar .timing-val { flex: 0 0 42px; font-size: 11px; }
+  .sidebar .perf-title { font-size: 13px; }
+  .sidebar .comparison-row { flex-direction: column; gap: 8px; }
+  .sidebar .conf-margin { font-size: 18px; }
+  .sidebar .perf-stats { font-size: 11px; }
+  .card { flex: 0 1 680px; min-width: 0; }
   h2 { color: #1a1a1a; text-align: center; font-size: 26px; margin: 0 0 6px; }
   #subtitle { text-align: center; color: #555; margin: 0 0 20px; font-size: 15px; }
   #status { text-align: center; color: #888; margin-bottom: 14px; min-height: 16px; font-size: 13px; }
@@ -227,6 +241,11 @@
   }
   .perf-stats b { color: #333; }
 
+  @media (max-width: 960px) {
+    .page-layout { flex-direction: column-reverse; align-items: center; }
+    .sidebar { flex: none; width: 100%; max-width: 680px; position: static; }
+    .card { flex: none; width: 100%; max-width: 680px; }
+  }
   @media (max-width: 500px) {
     .comparison-row { flex-direction: column; gap: 10px; }
     .verdict-label { font-size: 20px; }
@@ -236,6 +255,46 @@
 </style>
 </head>
 <body>
+<div class="page-layout">
+<div id="perfSidebar" class="sidebar" style="display:none;">
+  <div class="perf-section">
+    <div class="perf-title">Processing Performance</div>
+    <div class="timing-row">
+      <span class="timing-label">Plant Segmentation</span>
+      <span class="timing-bar-wrap"><span class="timing-bar" id="timeBar1" style="width:0%"></span></span>
+      <span class="timing-val" id="timeVal1"></span>
+    </div>
+    <div class="timing-row">
+      <span class="timing-label">Normalize</span>
+      <span class="timing-bar-wrap"><span class="timing-bar" id="timeBar1b" style="width:0%"></span></span>
+      <span class="timing-val" id="timeVal1b"></span>
+    </div>
+    <div class="timing-row">
+      <span class="timing-label">Tissue Analysis</span>
+      <span class="timing-bar-wrap"><span class="timing-bar" id="timeBar2" style="width:0%"></span></span>
+      <span class="timing-val" id="timeVal2"></span>
+    </div>
+    <div class="timing-row">
+      <span class="timing-label">Classification</span>
+      <span class="timing-bar-wrap"><span class="timing-bar" id="timeBar3" style="width:0%"></span></span>
+      <span class="timing-val" id="timeVal3"></span>
+    </div>
+    <div class="timing-total">Total: <span id="timeTotal"></span></div>
+
+    <div class="perf-subtitle">Confidence Margins</div>
+    <div class="conf-card" style="margin-bottom:8px;">
+      <div class="conf-label">3-Class</div>
+      <div class="conf-margin" id="confMargin3"></div>
+      <div class="conf-detail" id="confDetail3"></div>
+    </div>
+    <div class="conf-card">
+      <div class="conf-label">4-Class</div>
+      <div class="conf-margin" id="confMargin4"></div>
+      <div class="conf-detail" id="confDetail4"></div>
+    </div>
+    <div class="perf-stats" id="perfStats"></div>
+  </div>
+</div>
 <div class="card">
   <h2>Mildew Scorer</h2>
   <p id="subtitle">Comparison: 3-class vs 4-class severity classification</p>
@@ -288,51 +347,6 @@
     <div id="differBanner"></div>
     <div id="sameBanner"></div>
 
-    <!-- Runtime Performance Metrics -->
-    <div id="perfSection" class="perf-section" style="display:none;">
-      <div class="perf-title">Processing Performance</div>
-      <div class="timing-row">
-        <span class="timing-label">Stage 1 &mdash; Plant Segmentation</span>
-        <span class="timing-bar-wrap"><span class="timing-bar" id="timeBar1" style="width:0%"></span></span>
-        <span class="timing-val" id="timeVal1"></span>
-      </div>
-      <div class="timing-row">
-        <span class="timing-label">Stage 1b &mdash; Normalize</span>
-        <span class="timing-bar-wrap"><span class="timing-bar" id="timeBar1b" style="width:0%"></span></span>
-        <span class="timing-val" id="timeVal1b"></span>
-      </div>
-      <div class="timing-row">
-        <span class="timing-label">Stage 2 &mdash; Tissue Analysis (3 models)</span>
-        <span class="timing-bar-wrap"><span class="timing-bar" id="timeBar2" style="width:0%"></span></span>
-        <span class="timing-val" id="timeVal2"></span>
-      </div>
-      <div class="timing-row">
-        <span class="timing-label">Stage 3 &mdash; Classification</span>
-        <span class="timing-bar-wrap"><span class="timing-bar" id="timeBar3" style="width:0%"></span></span>
-        <span class="timing-val" id="timeVal3"></span>
-      </div>
-      <div class="timing-total">Total processing: <span id="timeTotal"></span></div>
-
-      <div class="perf-subtitle">Classification Confidence</div>
-      <div class="comparison-row">
-        <div class="comparison-col">
-          <div class="conf-card">
-            <div class="conf-label">3-Class</div>
-            <div class="conf-margin" id="confMargin3"></div>
-            <div class="conf-detail" id="confDetail3"></div>
-          </div>
-        </div>
-        <div class="comparison-col">
-          <div class="conf-card">
-            <div class="conf-label">4-Class</div>
-            <div class="conf-margin" id="confMargin4"></div>
-            <div class="conf-detail" id="confDetail4"></div>
-          </div>
-        </div>
-      </div>
-      <div class="perf-stats" id="perfStats"></div>
-    </div>
-
     <!-- Visualisation canvases (shared — same for both models) -->
     <div id="resultCanvases">
       <canvas id="segCanvas"></canvas>
@@ -376,6 +390,7 @@
     <ul id="warningsList"></ul>
   </div>
 </div>
+</div><!-- /page-layout -->
 
 <script>
 (function () {
@@ -452,34 +467,9 @@
         var totalTiles = ys.length * xs.length;
         var completed = 0;
 
-        function processTile(idx) {
-          while (idx < totalTiles) {
-            var yi = Math.floor(idx / xs.length);
-            var xi = idx % xs.length;
-            var ty = ys[yi], tx = xs[xi];
-            var hasPlant = false;
-            for (var sy = ty; sy < Math.min(ty + tileSize, cropH) && !hasPlant; sy++) {
-              for (var sx = tx; sx < Math.min(tx + tileSize, cropW) && !hasPlant; sx++) {
-                if (plantMask[(minY + sy) * nw + (minX + sx)]) hasPlant = true;
-              }
-            }
-            if (!hasPlant) { completed++; idx++; continue; }
-            break;
-          }
+        var TILE_BATCH = 5;
 
-          if (idx >= totalTiles) {
-            self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
-            self.postMessage(
-              { type: 'done', accProbs: accProbs.buffer, accCount: accCount.buffer },
-              [accProbs.buffer, accCount.buffer]
-            );
-            return;
-          }
-
-          var yi = Math.floor(idx / xs.length);
-          var xi = idx % xs.length;
-          var ty = ys[yi], tx = xs[xi];
-
+        function runOneTile(ty, tx) {
           var tileData = new Float32Array(3 * tileSize * tileSize);
           for (var py = 0; py < tileSize; py++) {
             for (var px = 0; px < tileSize; px++) {
@@ -492,9 +482,8 @@
               tileData[2 * tileSize * tileSize + ti] = (b - mean[2]) / std[2];
             }
           }
-
           var tensor = new ort.Tensor('float32', tileData, [1, 3, tileSize, tileSize]);
-          session.run({ input: tensor }).then(function (res) {
+          return session.run({ input: tensor }).then(function (res) {
             var out = res.output.data;
             for (var py = 0; py < tileSize; py++) {
               for (var px = 0; px < tileSize; px++) {
@@ -514,14 +503,52 @@
               }
             }
             completed++;
+          });
+        }
+
+        function processBatch(startIdx) {
+          var batch = [];
+          var idx = startIdx;
+          while (idx < totalTiles && batch.length < TILE_BATCH) {
+            var yi = Math.floor(idx / xs.length);
+            var xi = idx % xs.length;
+            var ty = ys[yi], tx = xs[xi];
+            var hasPlant = false;
+            for (var sy = ty; sy < Math.min(ty + tileSize, cropH) && !hasPlant; sy++) {
+              for (var sx = tx; sx < Math.min(tx + tileSize, cropW) && !hasPlant; sx++) {
+                if (plantMask[(minY + sy) * nw + (minX + sx)]) hasPlant = true;
+              }
+            }
+            if (!hasPlant) { completed++; }
+            else { batch.push({ ty: ty, tx: tx }); }
+            idx++;
+          }
+
+          if (batch.length === 0 && idx >= totalTiles) {
             self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
-            processTile(idx + 1);
+            self.postMessage(
+              { type: 'done', accProbs: accProbs.buffer, accCount: accCount.buffer },
+              [accProbs.buffer, accCount.buffer]
+            );
+            return;
+          }
+
+          if (batch.length === 0) {
+            self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
+            processBatch(idx);
+            return;
+          }
+
+          var promises = batch.map(function (t) { return runOneTile(t.ty, t.tx); });
+          Promise.all(promises).then(function () {
+            self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
+            processBatch(idx);
           }).catch(function (err) {
             self.postMessage({ type: 'error', message: err.message });
           });
         }
 
-        processTile(0);
+        processBatch(0);
         return;
       }
     };
@@ -763,7 +790,7 @@
           var sum = workerProgress[0] + workerProgress[1] + workerProgress[2];
           var totalAll = totalTiles * 3;
           setProgress(20 + 60 * (sum / totalAll),
-            'Tissue models (3 parallel), tiles ' + sum + '/' + totalAll);
+            'Tissue analysis (5 tiles/batch \u00d7 3 models), ' + sum + '/' + totalAll);
         }
 
         if (msg.type === 'done') {
@@ -1003,7 +1030,7 @@
     document.getElementById('warnings').style.display = 'none';
     document.getElementById('differBanner').style.display = 'none';
     document.getElementById('sameBanner').style.display = 'none';
-    document.getElementById('perfSection').style.display = 'none';
+    document.getElementById('perfSidebar').style.display = 'none';
     setProgress(5, 'Stage 1: Finding the plant\u2026');
 
     var img = new Image();
@@ -1108,7 +1135,7 @@
               tissue.insidePlant.toLocaleString() + ' plant pixels' +
               '&nbsp;&nbsp;\u00b7&nbsp;&nbsp;Mildew fraction: <b>' + (tissue.mildewFrac * 100).toFixed(3) + '%</b>';
 
-            document.getElementById('perfSection').style.display = 'block';
+            document.getElementById('perfSidebar').style.display = 'block';
             document.getElementById('resultInfo').innerHTML = '';
 
             document.getElementById('resultWrap').style.display = 'block';

@@ -231,36 +231,9 @@
         var totalTiles = ys.length * xs.length;
         var completed = 0;
 
-        function processTile(idx) {
-          // Skip empty tiles in a loop (no stack growth)
-          while (idx < totalTiles) {
-            var yi = Math.floor(idx / xs.length);
-            var xi = idx % xs.length;
-            var ty = ys[yi], tx = xs[xi];
-            var hasPlant = false;
-            for (var sy = ty; sy < Math.min(ty + tileSize, cropH) && !hasPlant; sy++) {
-              for (var sx = tx; sx < Math.min(tx + tileSize, cropW) && !hasPlant; sx++) {
-                if (plantMask[(minY + sy) * nw + (minX + sx)]) hasPlant = true;
-              }
-            }
-            if (!hasPlant) { completed++; idx++; continue; }
-            break; // this tile needs inference
-          }
+        var TILE_BATCH = 5;
 
-          if (idx >= totalTiles) {
-            self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
-            self.postMessage(
-              { type: 'done', accProbs: accProbs.buffer, accCount: accCount.buffer },
-              [accProbs.buffer, accCount.buffer]
-            );
-            return;
-          }
-
-          var yi = Math.floor(idx / xs.length);
-          var xi = idx % xs.length;
-          var ty = ys[yi], tx = xs[xi];
-
-          // Build normalised CHW tensor for this tile
+        function runOneTile(ty, tx) {
           var tileData = new Float32Array(3 * tileSize * tileSize);
           for (var py = 0; py < tileSize; py++) {
             for (var px = 0; px < tileSize; px++) {
@@ -273,11 +246,9 @@
               tileData[2 * tileSize * tileSize + ti] = (b - mean[2]) / std[2];
             }
           }
-
           var tensor = new ort.Tensor('float32', tileData, [1, 3, tileSize, tileSize]);
-          session.run({ input: tensor }).then(function (res) {
+          return session.run({ input: tensor }).then(function (res) {
             var out = res.output.data;
-            // Softmax per pixel and accumulate
             for (var py = 0; py < tileSize; py++) {
               for (var px = 0; px < tileSize; px++) {
                 var gy = ty + py, gx = tx + px;
@@ -296,14 +267,52 @@
               }
             }
             completed++;
+          });
+        }
+
+        function processBatch(startIdx) {
+          var batch = [];
+          var idx = startIdx;
+          while (idx < totalTiles && batch.length < TILE_BATCH) {
+            var yi = Math.floor(idx / xs.length);
+            var xi = idx % xs.length;
+            var ty = ys[yi], tx = xs[xi];
+            var hasPlant = false;
+            for (var sy = ty; sy < Math.min(ty + tileSize, cropH) && !hasPlant; sy++) {
+              for (var sx = tx; sx < Math.min(tx + tileSize, cropW) && !hasPlant; sx++) {
+                if (plantMask[(minY + sy) * nw + (minX + sx)]) hasPlant = true;
+              }
+            }
+            if (!hasPlant) { completed++; }
+            else { batch.push({ ty: ty, tx: tx }); }
+            idx++;
+          }
+
+          if (batch.length === 0 && idx >= totalTiles) {
             self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
-            processTile(idx + 1);
+            self.postMessage(
+              { type: 'done', accProbs: accProbs.buffer, accCount: accCount.buffer },
+              [accProbs.buffer, accCount.buffer]
+            );
+            return;
+          }
+
+          if (batch.length === 0) {
+            self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
+            processBatch(idx);
+            return;
+          }
+
+          var promises = batch.map(function (t) { return runOneTile(t.ty, t.tx); });
+          Promise.all(promises).then(function () {
+            self.postMessage({ type: 'progress', completed: completed, total: totalTiles });
+            processBatch(idx);
           }).catch(function (err) {
             self.postMessage({ type: 'error', message: err.message });
           });
         }
 
-        processTile(0);
+        processBatch(0);
         return;
       }
     };
@@ -556,7 +565,7 @@
           var sum = workerProgress[0] + workerProgress[1] + workerProgress[2];
           var totalAll = totalTiles * 3;
           setProgress(20 + 60 * (sum / totalAll),
-            'Tissue models (3 parallel), tiles ' + sum + '/' + totalAll);
+            'Tissue analysis (5 tiles/batch \u00d7 3 models), ' + sum + '/' + totalAll);
         }
 
         if (msg.type === 'done') {
